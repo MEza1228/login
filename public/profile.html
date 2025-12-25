@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>个人中心 - 安全登录系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="form-container" id="profile-container">
+            <h2>个人中心</h2>
+            <div class="profile-header">
+                <div class="avatar" id="profile-avatar"></div>
+                <div class="profile-info">
+                    <h3 id="profile-username"></h3>
+                    <p class="profile-email" id="profile-email"></p>
+                    <p class="profile-uuid">ID: <span id="profile-uuid"></span></p>
+                </div>
+            </div>
+
+            <div class="profile-details">
+                <div class="detail-item">
+                    <span class="detail-label">注册时间</span>
+                    <span class="detail-value" id="profile-created-at"></span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">上次登录</span>
+                    <span class="detail-value" id="profile-last-login"></span>
+                </div>
+            </div>
+
+            <div class="profile-section">
+                <h4 class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    开发者中心
+                    <button id="create-app-btn" class="btn-small" style="width: auto; padding: 5px 10px; font-size: 0.8rem;">+ 创建应用</button>
+                </h4>
+                <div id="apps-list" class="apps-list">
+                    <p class="empty-state">加载中...</p>
+                </div>
+            </div>
+
+            <div class="profile-section">
+                <h4 class="section-title">账户安全</h4>
+                <div class="settings-row">
+                    <button id="change-email-btn" class="settings-btn">修改邮箱</button>
+                    <button id="change-password-btn" class="settings-btn">修改密码</button>
+                    <button id="delete-account-btn" class="settings-btn danger">注销账户</button>
+                </div>
+            </div>
+
+            <button id="logout-btn" class="logout-btn">退出登录</button>
+        </div>
+
+        <!-- Modals -->
+        <div id="email-modal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 class="modal-title">修改邮箱</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <form id="email-form">
+                    <div class="input-group">
+                        <label for="new-email">新邮箱</label>
+                        <input type="email" id="new-email" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="email-password">确认密码</label>
+                        <input type="password" id="email-password" required>
+                    </div>
+                    <button type="submit">保存修改</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="password-modal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 class="modal-title">修改密码</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <form id="password-form">
+                    <div class="input-group">
+                        <label for="current-password">当前密码</label>
+                        <input type="password" id="current-password" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="new-password">新密码</label>
+                        <input type="password" id="new-password" required>
+                        <div id="new-password-feedback" class="feedback"></div>
+                    </div>
+                    <div class="input-group">
+                        <label for="confirm-new-password">确认新密码</label>
+                        <input type="password" id="confirm-new-password" required>
+                    </div>
+                    <button type="submit">保存修改</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="delete-modal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 class="modal-title">注销账户</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <p style="margin-bottom: 20px; color: var(--text-color);">确定要注销您的账户吗？此操作无法撤销。</p>
+                <form id="delete-form">
+                    <div class="input-group">
+                        <label for="delete-password">输入密码以确认</label>
+                        <input type="password" id="delete-password" required>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary close-modal-btn">取消</button>
+                        <button type="submit" class="settings-btn danger" style="margin-bottom: 0;">确认注销</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Create App Modal -->
+        <div id="create-app-modal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 class="modal-title">创建新应用</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <form id="create-app-form">
+                    <div class="input-group">
+                        <label for="app-name">应用名称</label>
+                        <input type="text" id="app-name" required placeholder="例如：我的博客">
+                    </div>
+                    <div class="input-group">
+                        <label for="app-redirect-uris">回调地址 (多个用逗号分隔)</label>
+                        <input type="text" id="app-redirect-uris" required placeholder="https://example.com/callback">
+                    </div>
+                    <div class="input-group">
+                        <label for="app-activation-code">激活码 (创建第2个及以上应用时必填)</label>
+                        <input type="text" id="app-activation-code" placeholder="默认激活码：VIP888">
+                    </div>
+                    <button type="submit">创建</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Secret Modal -->
+        <div id="secret-modal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 class="modal-title">Client Secret</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <p style="margin-bottom: 15px; color: var(--text-color); font-size: 0.9rem;">
+                    请立即复制并保存您的 Client Secret，它将只显示一次！
+                </p>
+                <div class="input-group">
+                    <input type="text" id="new-client-secret" readonly style="background: var(--input-bg); color: var(--text-color); font-family: monospace; font-size: 0.9rem;" onclick="this.select()">
+                </div>
+                <button type="button" class="close-modal-btn">我已保存</button>
+            </div>
+        </div>
+
+        <div id="message" class="message hidden"></div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

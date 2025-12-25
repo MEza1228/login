@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>API 专属登录 - 安全登录系统</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <style>
+        :root {
+            --primary-color: #6c5ce7; /* Distinct purple color */
+            --primary-hover: #5b4cc4;
+        }
+        body {
+            background-color: var(--bg-color);
+        }
+        .form-container {
+            border-top: 5px solid var(--primary-color);
+        }
+        .api-badge {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="form-container">
+            <h2>API 授权登录 <span class="api-badge">独立会话</span></h2>
+            <p style="color: var(--label-color); margin-bottom: 20px;">请登录以继续 API 授权访问</p>
+            
+            <form id="api-login-form">
+                <div class="input-group">
+                    <label for="login-username">用户名</label>
+                    <input type="text" id="login-username" required autocomplete="username">
+                </div>
+                <div class="input-group">
+                    <label for="login-password">密码</label>
+                    <input type="password" id="login-password" required autocomplete="current-password">
+                </div>
+                
+                <!-- Turnstile Widget -->
+                <div class="cf-turnstile" data-sitekey="0x4AAAAAAA4uGvIhuL_MvC8Z" data-callback="onTurnstileSuccess"></div>
+
+                <button type="submit">登录并继续</button>
+            </form>
+            
+            <div id="message" class="message hidden"></div>
+            
+            <div class="form-footer">
+                <p style="color: var(--label-color); font-size: 0.85rem; margin-top: 20px; text-align: center;">注意：此登录仅用于 API 授权，与后台管理系统分离。</p>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+    <script>
+        // Override global Turnstile success to PREVENT redirect
+        window.onTurnstileSuccess = function(token) {
+            // Just store the token, DO NOT redirect
+            sessionStorage.setItem('turnstileToken', token);
+            console.log('Turnstile verified (API Login)');
+        };
+
+        // Override login form handler for API Login
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchCsrfToken(); // Initialize CSRF token from script.js logic
+
+            const apiLoginForm = document.getElementById('api-login-form');
+            if (apiLoginForm) {
+                apiLoginForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const username = document.getElementById('login-username').value;
+                    const password = document.getElementById('login-password').value;
+                    const turnstileToken = sessionStorage.getItem('turnstileToken');
+
+                    if (!turnstileToken) {
+                        alert('请先完成安全验证');
+                        return;
+                    }
+
+                    // Get return URL
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const returnUrl = urlParams.get('returnUrl') || urlParams.get('redirect');
+
+                    try {
+                        const response = await fetch('/api/auth/api-login', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'CSRF-Token': csrfToken // Ensure csrfToken is loaded from script.js
+                            },
+                            body: JSON.stringify({
+                                username,
+                                password,
+                                'cf-turnstile-response': turnstileToken
+                            })
+                        });
+
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            showMessage('API 登录成功！正在跳转...', 'success');
+                            sessionStorage.removeItem('turnstileToken');
+                            
+                            setTimeout(() => {
+                                if (returnUrl) {
+                                    // Security: Validate returnUrl
+                                    // In OAuth flow, returnUrl is often an internal API endpoint (/api/oauth/authorize)
+                                    // or a relative path. We should allow relative paths and same-origin URLs.
+                                    // For OAuth, it might redirect to /api/oauth/authorize which then redirects to 3rd party.
+                                    
+                                    try {
+                                        const decodedUrl = decodeURIComponent(returnUrl);
+                                        if (decodedUrl.startsWith('/') && !decodedUrl.startsWith('//')) {
+                                            window.location.href = decodedUrl;
+                                        } else {
+                                            const parsedUrl = new URL(decodedUrl, window.location.origin);
+                                            if (parsedUrl.origin === window.location.origin) {
+                                                window.location.href = decodedUrl;
+                                            } else {
+                                                console.warn('Blocked external redirect:', decodedUrl);
+                                                showMessage('登录成功，但跳转地址不安全。', 'success');
+                                            }
+                                        }
+                                    } catch (e) {
+                                        console.error('Invalid return URL:', returnUrl);
+                                        showMessage('登录成功，但跳转地址无效。', 'success');
+                                    }
+                                } else {
+                                    // Default fallback if accessed directly
+                                    showMessage('登录成功，但没有跳转目标。', 'success');
+                                    // Show manual link
+                                    setTimeout(() => {
+                                        const msg = document.getElementById('message');
+                                        msg.innerHTML += '<br><a href="/" style="color: white; text-decoration: underline; margin-top: 5px; display: inline-block;">返回首页</a>';
+                                    }, 500);
+                                }
+                            }, 1000);
+                        } else {
+                            showMessage(data.message || '登录失败', 'error');
+                            sessionStorage.removeItem('turnstileToken');
+                            if (window.turnstile) window.turnstile.reset();
+                        }
+                    } catch (error) {
+                        console.error('API Login Error:', error);
+                        showMessage('系统错误，请重试', 'error');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

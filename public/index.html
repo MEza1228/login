@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>安全检查 - 安全登录系统</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+    <div class="container">
+        <div class="form-container" id="verification-container">
+            <h2>安全检查</h2>
+            <p style="text-align: center; margin-bottom: 20px;">请完成下方验证以继续</p>
+            <!-- Cloudflare Turnstile -->
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAACJDxQhd6gilLpzV" data-callback="onTurnstileSuccess"></div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
